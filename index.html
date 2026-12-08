@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>入社試験 漢字・読みがな 選択式テスト</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .blank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.1rem 0.5rem;
+      margin: 0 0.15rem;
+      border-radius: 0.375rem;
+      border-bottom: 2px solid #3b82f6;
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .blank-pill:hover {
+      background-color: #dbeafe;
+    }
+    .blank-pill.answered {
+      background-color: #e0e7ff;
+      border-bottom-color: #4f46e5;
+      color: #3730a3;
+    }
+    .blank-pill.correct {
+      background-color: #dcfce7;
+      border-bottom-color: #16a34a;
+      color: #15803d;
+    }
+    .blank-pill.incorrect {
+      background-color: #fee2e2;
+      border-bottom-color: #dc2626;
+      color: #b91c1c;
+    }
+    .choice-btn {
+      transition: all 0.15s ease;
+    }
+    .question-card.highlight-flash {
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
+          試験
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">入社試験：漢字・読みがなテスト</h1>
+          <p class="text-xs text-slate-500">全19問・4択式（出典：入社試験.docx）</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center bg-slate-100 rounded-lg p-0.5 text-xs font-medium">
+          <button id="modeBatchBtn" type="button" class="px-2.5 py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition">
+            まとめて採点
+          </button>
+          <button id="modeInstantBtn" type="button" class="px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">
+            1問ずつ判定
+          </button>
+        </div>
+        <button id="resetBtn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+          やり直す
+        </button>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="max-w-4xl mx-auto px-4 pb-2.5">
+      <div class="flex items-center justify-between text-xs text-slate-600 mb-1">
+        <span id="progressText">解答済み: 0 / 19 問</span>
+        <span id="scoreBadge" class="hidden font-bold text-sm"></span>
+      </div>
+      <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-blue-600 transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- Score Summary Banner (shown after grading) -->
+    <section id="resultBanner" class="hidden rounded-2xl border p-5 shadow-sm transition-all">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider opacity-80">採点結果</p>
+          <div class="flex items-baseline gap-3 mt-1">
+            <span id="resultScore" class="text-3xl font-extrabold">0 / 19</span>
+            <span id="resultPercent" class="text-lg font-bold opacity-90">(0%)</span>
+          </div>
+          <p id="resultMessage" class="text-sm mt-1"></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="filterAllBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">
+            すべて表示 (19)
+          </button>
+          <button id="filterWrongBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">
+            不正解のみ (<span id="wrongCount">0</span>)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Passage Context Card -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">問題文（クリックで該当設問へ移動）</h2>
+          <p class="text-xs text-slate-500">以下の文章の下線部分の、漢字には読みがなを、ひらがなは漢字に直しなさい。</p>
+        </div>
+        <button id="togglePassageBtn" type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-800 shrink-0">
+          折りたたむ
+        </button>
+      </div>
+      <div id="passageBody" class="p-5 text-sm sm:text-base leading-loose text-slate-800 space-y-3">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- Questions Container -->
+    <section id="questionsContainer" class="space-y-4">
+      <!-- Rendered dynamically -->
+    </section>
+
+    <!-- Bottom Submit Bar -->
+    <div id="submitBar" class="flex justify-center pt-2 pb-6">
+      <button id="gradeBtn" type="button" class="w-full sm:w-auto min-w-[240px] px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-lg shadow-blue-600/25 transition transform active:scale-[0.99]">
+        採点する
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        id: 1,
+        section: '見出し',
+        type: 'kanji',
+        prompt: 'ぎょうかいじょうほう',
+        context: '<ぎょうかいじょうほう>',
+        choices: ['業界情報', '業会情報', '業界情法', '業開情報'],
+        answer: 0,
+        explanation: '「業界情報（ぎょうかいじょうほう）」は、特定の産業や業界に関するニュース・動向を指します。'
+      },
+      {
+        id: 2,
+        section: '第1段落',
+        type: 'kanji',
+        prompt: 'ほじょ',
+        context: '栄養ほじょ食品',
+        choices: ['補助', '保助', '補除', '補女'],
+        answer: 0,
+        explanation: '「栄養補助食品（えいようほじょしょくひん）」の「補助」は、足りない部分を補い助けることを意味します。'
+      },
+      {
+        id: 3,
+        section: '第1段落',
+        type: 'reading',
+        prompt: '活況',
+        context: '市場は活況・・・',
+        choices: ['かっきょう', 'かつきょう', 'かっこう', 'かつこう'],
+        answer: 0,
+        explanation: '「活況（かっきょう）」は、市場や景気などに活気があり盛んな様子を表します。'
+      },
+      {
+        id: 4,
+        section: '第1段落',
+        type: 'kanji',
+        prompt: 'こうれいかしゃかい',
+        context: '本格的なこうれいかしゃかいが到来し',
+        choices: ['高齢化社会', '高令化社会', '高麗化社会', '好齢化社会'],
+        answer: 0,
+        explanation: '「高齢化社会（こうれいかしゃかい）」の「齢」は年齢の「齢」を用います。'
+      },
+      {
+        id: 5,
+        section: '第1段落',
+        type: 'reading',
+        prompt: '到来',
+        context: '本格的な高齢化社会が到来し',
+        choices: ['とうらい', 'どうらい', 'とらい', 'いたらい'],
+        answer: 0,
+        explanation: '「到来（とうらい）」は、その時期や場面がやって来ることを意味します。'
+      },
+      {
+        id: 6,
+        section: '第1段落',
+        type: 'kanji',
+        prompt: 'しこう',
+        context: '消費者の健康しこうが高まるにつれて',
+        choices: ['志向', '思考', '試行', '施行'],
+        answer: 0,
+        explanation: '「健康志向（けんこうしこう）」のように、ある方向へ気持ちが向かう場合は「志向」と書きます。'
+      },
+      {
+        id: 7,
+        section: '第1段落',
+        type: 'reading',
+        prompt: '遂げて',
+        context: '順調な成長を遂げている。',
+        choices: ['とげて', 'つげて', 'すげて', 'なげて'],
+        answer: 0,
+        explanation: '「遂げて（とげて）」は、「成し遂げる」「成長を遂げる」のように使います。'
+      },
+      {
+        id: 8,
+        section: '第1段落',
+        type: 'kanji',
+        prompt: 'きぼ',
+        context: '健康食品全体の市場きぼは',
+        choices: ['規模', '機模', '基模', '規摸'],
+        answer: 0,
+        explanation: '「市場規模（しじょうきぼ）」の「規模」は、物事の広がりや大きさを表します。'
+      },
+      {
+        id: 9,
+        section: '第1段落',
+        type: 'kanji',
+        prompt: 'ぞう',
+        context: '５年間で４２％ぞうの',
+        choices: ['増', '蔵', '造', '像'],
+        answer: 0,
+        explanation: '数量や割合が増えることを表す接尾語は「増（ぞう）」です。'
+      },
+      {
+        id: 10,
+        section: '第1段落',
+        type: 'kanji',
+        prompt: 'きゅうせいちょう',
+        context: '４２％増のきゅうせいちょうである。',
+        choices: ['急成長', '急成張', '級成長', '究成長'],
+        answer: 0,
+        explanation: '「急成長（きゅうせいちょう）」は、急速に成長することを指します。'
+      },
+      {
+        id: 11,
+        section: '第2段落',
+        type: 'kanji',
+        prompt: 'こじん',
+        context: '◎こじんのニーズに応えた',
+        choices: ['個人', '古人', '故人', '小人'],
+        answer: 0,
+        explanation: '「個人（こじん）」は一人ひとりの人を指します（「故人」は亡くなった人のこと）。'
+      },
+      {
+        id: 12,
+        section: '第2段落',
+        type: 'reading',
+        prompt: '応えた',
+        context: '個人のニーズに応えたサプリメント',
+        choices: ['こたえた', 'おうえた', 'かなえた', 'そなえた'],
+        answer: 0,
+        explanation: '期待や要望に添うという意味の「応える」は「こたえる」と読みます。'
+      },
+      {
+        id: 13,
+        section: '第2段落',
+        type: 'kanji',
+        prompt: 'はんばい',
+        context: 'サプリメントをはんばい・・・',
+        choices: ['販売', '反売', '販買', '半売'],
+        answer: 0,
+        explanation: '商品を売ることは「販売（はんばい）」と書きます。'
+      },
+      {
+        id: 14,
+        section: '第2段落',
+        type: 'kanji',
+        prompt: 'こきゃく',
+        context: 'Ｍクリニックはこきゃくの体調に合った',
+        choices: ['顧客', '固客', '個客', '古客'],
+        answer: 0,
+        explanation: '商品やサービスを利用する相手・お得意様は「顧客（こきゃく）」と書きます。'
+      },
+      {
+        id: 15,
+        section: '第2段落',
+        type: 'kanji',
+        prompt: 'つうしん',
+        context: 'サプリメントをつうしんはんばいするサービスを始めた。',
+        choices: ['通信', '通新', '通心', '痛信'],
+        answer: 0,
+        explanation: '「通信販売（つうしんはんばい）」の「通信」です。'
+      },
+      {
+        id: 16,
+        section: '第3段落',
+        type: 'kanji',
+        prompt: 'にんち',
+        context: '◎にんち度の低いサプリメント専門店は',
+        choices: ['認知', '認地', '任知', '人知'],
+        answer: 0,
+        explanation: '「認知度（にんちど）」は、世間や消費者にどれだけ知られているかの度合いです。'
+      },
+      {
+        id: 17,
+        section: '第3段落',
+        type: 'kanji',
+        prompt: 'こきゃくかくほ',
+        context: 'こきゃくかくほのために',
+        choices: ['顧客確保', '顧客格保', '固客確保', '顧客覚保'],
+        answer: 0,
+        explanation: '「顧客確保（こきゃくかくほ）」は、顧客をしっかりとつかみ維持することを指します。'
+      },
+      {
+        id: 18,
+        section: '第3段落',
+        type: 'reading',
+        prompt: '好立地',
+        context: '好立地が必要で',
+        choices: ['こうりっち', 'こうりつち', 'よきりっち', 'すきりっち'],
+        answer: 0,
+        explanation: '「好立地（こうりっち）」は、交通の便や人通りなど場所の条件が良いことを指します。'
+      },
+      {
+        id: 19,
+        section: '第3段落',
+        type: 'kanji',
+        prompt: 'かいたく',
+        context: '自社だけでは物件かいたくが困難と判断した。',
+        choices: ['開拓', '開卓', '改拓', '快拓'],
+        answer: 0,
+        explanation: '新しい物件や市場などを切り開いて見つけ出すことは「開拓（かいたく）」と書きます。'
+      }
+    ];
+
+    // Shuffle choices per question while tracking the correct answer index
+    let quizItems = [];
+    let userAnswers = {}; // { [id]: chosenIndex }
+    let isGraded = false;
+    let instantMode = false;
+    let filterMode = 'all'; // 'all' | 'wrong'
+    let passageCollapsed = false;
+
+    function shuffleChoices(items) {
+      return items.map(q => {
+        const indexed = q.choices.map((text, idx) => ({ text, isCorrect: idx === q.answer }));
+        for (let i = indexed.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+        }
+        return {
+          ...q,
+          shuffledChoices: indexed.map(x => x.text),
+          correctIdx: indexed.findIndex(x => x.isCorrect)
+        };
+      });
+    }
+
+    function initQuiz() {
+      quizItems = shuffleChoices(QUESTIONS);
+      userAnswers = {};
+      isGraded = false;
+      filterMode = 'all';
+      document.getElementById('resultBanner').classList.add('hidden');
+      document.getElementById('scoreBadge').classList.add('hidden');
+      document.getElementById('submitBar').classList.remove('hidden');
+      renderAll();
+    }
+
+    function pillHtml(id) {
+      const q = quizItems.find(item => item.id === id);
+      const chosen = userAnswers[id];
+      const hasChosen = chosen !== undefined;
+      let cls = 'blank-pill';
+      let label = `(${id}) ${q.prompt}`;
+
+      if (hasChosen) {
+        const chosenText = q.shuffledChoices[chosen];
+        if (isGraded || instantMode) {
+          if (chosen === q.correctIdx) {
+            cls += ' correct';
+            label = `(${id}) ${chosenText}`;
+          } else {
+            cls += ' incorrect';
+            label = `(${id}) ${chosenText}`;
+          }
+        } else {
+          cls += ' answered';
+          label = `(${id}) ${chosenText}`;
+        }
+      }
+      return `<button type="button" data-jump="${id}" class="${cls}" title="問${id}へ移動">${label}</button>`;
+    }
+
+    function renderPassage() {
+      const el = document.getElementById('passageBody');
+      el.innerHTML = `
+        <p class="font-semibold text-slate-900">&lt;${pillHtml(1)}&gt;</p>
+        <p>
+          ◎栄養${pillHtml(2)}食品の市場は${pillHtml(3)}・・・本格的な${pillHtml(4)}が${pillHtml(5)}し、
+          消費者の健康${pillHtml(6)}が高まるにつれて、健康食品市場は順調な成長を${pillHtml(7)}いる。
+          健康食品全体の市場${pillHtml(8)}は、２０００〜２００５年までの５年間で４２％${pillHtml(9)}の${pillHtml(10)}である。
+        </p>
+        <p>
+          ◎${pillHtml(11)}のニーズに${pillHtml(12)}サプリメントを${pillHtml(13)}・・・
+          Ｍクリニックは${pillHtml(14)}の体調に合ったサプリメントを${pillHtml(15)}はんばいするサービスを始めた。
+        </p>
+        <p>
+          ◎${pillHtml(16)}度の低いサプリメント専門店は、${pillHtml(17)}のために、${pillHtml(18)}が必要で、
+          自社だけでは物件${pillHtml(19)}が困難と判断した。
+        </p>
+      `;
+
+      el.querySelectorAll('[data-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = Number(btn.getAttribute('data-jump'));
+          if (filterMode === 'wrong') {
+            filterMode = 'all';
+            renderQuestions();
+            updateFilterButtons();
+          }
+          const card = document.getElementById(`q-card-${targetId}`);
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.add('highlight-flash');
+            setTimeout(() => card.classList.remove('highlight-flash'), 900);
+          }
+        });
+      });
+    }
+
+    function renderQuestions() {
+      const container = document.getElementById('questionsContainer');
+      const itemsToShow = filterMode === 'wrong' && isGraded
+        ? quizItems.filter(q => userAnswers[q.id] !== q.correctIdx)
+        : quizItems;
+
+      if (itemsToShow.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-600">
+            不正解の問題はありません。全問正解です！
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = itemsToShow.map(q => {
+        const chosen = userAnswers[q.id];
+        const hasChosen = chosen !== undefined;
+        const showFeedback = isGraded || (instantMode && hasChosen);
+        const isCorrect = hasChosen && chosen === q.correctIdx;
+
+        const typeBadge = q.type === 'kanji'
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">ひらがな → 漢字</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">漢字 → 読みがな</span>';
+
+        let statusBadge = '';
+        if (showFeedback) {
+          statusBadge = isCorrect
+            ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">正解</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">不正解</span>';
+        }
+
+        const choicesHtml = q.shuffledChoices.map((choiceText, idx) => {
+          const isSelected = chosen === idx;
+          const isRightChoice = idx === q.correctIdx;
+          let btnCls = 'border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/50 text-slate-800';
+          let markerCls = 'border-slate-300 text-slate-500';
+          const labels = ['A', 'B', 'C', 'D'];
+
+          if (showFeedback) {
+            if (isRightChoice) {
+              btnCls = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
+              markerCls = 'border-emerald-600 bg-emerald-600 text-white';
+            } else if (isSelected && !isRightChoice) {
+              btnCls = 'border-rose-400 bg-rose-50 text-rose-900';
+              markerCls = 'border-rose-500 bg-rose-500 text-white';
+            } else {
+              btnCls = 'border-slate-200 bg-slate-50/70 text-slate-500';
+            }
+          } else if (isSelected) {
+            btnCls = 'border-blue-600 bg-blue-50 text-blue-950 font-semibold ring-1 ring-blue-600';
+            markerCls = 'border-blue-600 bg-blue-600 text-white';
+          }
+
+          return `
+            <button
+              type="button"
+              data-qid="${q.id}"
+              data-cidx="${idx}"
+              class="choice-btn w-full text-left px-3.5 py-3 rounded-xl border ${btnCls} flex items-center gap-3"
+            >
+              <span class="w-6 h-6 rounded-full border text-xs font-bold flex items-center justify-center shrink-0 ${markerCls}">
+                ${labels[idx]}
+              </span>
+              <span class="text-sm sm:text-base">${choiceText}</span>
+            </button>
+          `;
+        }).join('');
+
+        const feedbackHtml = showFeedback ? `
+          <div class="mt-3 p-3.5 rounded-xl text-xs sm:text-sm ${isCorrect ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-900'}">
+            <p class="font-bold mb-0.5">正解：${q.shuffledChoices[q.correctIdx]}</p>
+            <p class="opacity-90 leading-relaxed">${q.explanation}</p>
+          </div>
+        ` : '';
+
+        return `
+          <article id="q-card-${q.id}" class="question-card bg-white rounded-2xl border border-slate-200 p-5 shadow-sm transition-shadow">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">問 ${q.id}</span>
+                <span class="text-xs text-slate-500 font-medium">${q.section}</span>
+                ${typeBadge}
+              </div>
+              ${statusBadge}
+            </div>
+
+            <div class="mb-4">
+              <p class="text-xs text-slate-500 mb-1">文脈：${q.context}</p>
+              <p class="text-base sm:text-lg font-bold text-slate-900">
+                「<span class="underline decoration-blue-500 decoration-2 underline-offset-4 px-0.5">${q.prompt}</span>」の正しい${q.type === 'kanji' ? '漢字' : '読みがな'}はどれですか？
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${choicesHtml}
+            </div>
+
+            ${feedbackHtml}
+          </article>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (isGraded) return;
+          const qid = Number(btn.getAttribute('data-qid'));
+          const cidx = Number(btn.getAttribute('data-cidx'));
+          userAnswers[qid] = cidx;
+          updateProgress();
+          renderPassage();
+          renderQuestions();
+        });
+      });
+    }
+
+    function updateProgress() {
+      const answeredCount = Object.keys(userAnswers).length;
+      const total = quizItems.length;
+      document.getElementById('progressText').textContent = `解答済み: ${answeredCount} / ${total} 問`;
+      document.getElementById('progressBar').style.width = `${Math.round((answeredCount / total) * 100)}%`;
+    }
+
+    function updateFilterButtons() {
+      const allBtn = document.getElementById('filterAllBtn');
+      const wrongBtn = document.getElementById('filterWrongBtn');
+      if (filterMode === 'all') {
+        allBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white';
+        wrongBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50';
+      } else {
+        allBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50';
+        wrongBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white';
+      }
+    }
+
+    function gradeQuiz() {
+      const answeredCount = Object.keys(userAnswers).length;
+      if (answeredCount < quizItems.length) {
+        const missing = quizItems.filter(q => userAnswers[q.id] === undefined).map(q => q.id);
+        showToast(`未解答の問題があります（問 ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ' ほか' : ''}）。そのまま採点することもできますが、まずは未解答へ移動します。`);
+        const firstMissing = document.getElementById(`q-card-${missing[0]}`);
+        if (firstMissing) {
+          firstMissing.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstMissing.classList.add('highlight-flash');
+          setTimeout(() => firstMissing.classList.remove('highlight-flash'), 900);
+        }
+        // Allow grading on second click or if user still wants? Let's grade immediately if they click again, or provide a subtle confirmation? Better: just grade all, or only warn if 0 answered. Actually, grading all immediately while showing unanswered as incorrect is cleaner, unless 0 answered. Let's grade immediately if >= 1 answered, or just grade always! Wait: let's grade always so clicking "採点する" always works!
+      }
+
+      isGraded = true;
+      let correctCount = 0;
+      quizItems.forEach(q => {
+        if (userAnswers[q.id] === q.correctIdx) correctCount++;
+      });
+      const total = quizItems.length;
+      const wrongCount = total - correctCount;
+      const percent = Math.round((correctCount / total) * 100);
+
+      const banner = document.getElementById('resultBanner');
+      banner.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-950', 'bg-amber-50', 'border-amber-200', 'text-amber-950', 'bg-rose-50', 'border-rose-200', 'text-rose-950');
+
+      let msg = '';
+      if (percent === 100) {
+        banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-950');
+        msg = '素晴らしいです！全問正解です。';
+      } else if (percent >= 80) {
+        banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-950');
+        msg = '高得点です！間違えた問題を解説で確認しましょう。';
+      } else if (percent >= 60) {
+        banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-950');
+        msg = 'あと一歩です。不正解の問題を復習してみましょう。';
+      } else {
+        banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-950');
+        msg = '各設問の解説を確認して、もう一度チャレンジしてみましょう。';
+      }
+
+      document.getElementById('resultScore').textContent = `${correctCount} / ${total}`;
+      document.getElementById('resultPercent').textContent = `(${percent}%)`;
+      document.getElementById('resultMessage').textContent = msg;
+      document.getElementById('wrongCount').textContent = wrongCount;
+
+      const scoreBadge = document.getElementById('scoreBadge');
+      scoreBadge.textContent = `スコア: ${correctCount} / ${total} (${percent}%)`;
+      scoreBadge.classList.remove('hidden');
+
+      document.getElementById('submitBar').classList.add('hidden');
+      updateFilterButtons();
+      renderPassage();
+      renderQuestions();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function renderAll() {
+      updateProgress();
+      renderPassage();
+      renderQuestions();
+    }
+
+    // Event Listeners
+    document.getElementById('gradeBtn').addEventListener('click', gradeQuiz);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      initQuiz();
+      showToast('テストをリセットしました');
+    });
+
+    document.getElementById('modeBatchBtn').addEventListener('click', () => {
+      instantMode = false;
+      document.getElementById('modeBatchBtn').className = 'px-2.5 py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition';
+      document.getElementById('modeInstantBtn').className = 'px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+      renderPassage();
+      renderQuestions();
+    });
+
+    document.getElementById('modeInstantBtn').addEventListener('click', () => {
+      instantMode = true;
+      document.getElementById('modeInstantBtn').className = 'px-2.5 py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition';
+      document.getElementById('modeBatchBtn').className = 'px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+      renderPassage();
+      renderQuestions();
+    });
+
+    document.getElementById('filterAllBtn').addEventListener('click', () => {
+      filterMode = 'all';
+      updateFilterButtons();
+      renderQuestions();
+    });
+
+    document.getElementById('filterWrongBtn').addEventListener('click', () => {
+      filterMode = 'wrong';
+      updateFilterButtons();
+      renderQuestions();
+    });
+
+    document.getElementById('togglePassageBtn').addEventListener('click', () => {
+      passageCollapsed = !passageCollapsed;
+      const body = document.getElementById('passageBody');
+      const btn = document.getElementById('togglePassageBtn');
+      if (passageCollapsed) {
+        body.classList.add('hidden');
+        btn.textContent = '表示する';
+      } else {
+        body.classList.remove('hidden');
+        btn.textContent = '折りたたむ';
+      }
+    });
+
+    // Initialize on load
+    initQuiz();
+  </script>
+</body>
+</html>
