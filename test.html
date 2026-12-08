@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>入社試験 - 漢字・語彙問題</title>
+  <style>
+    /* ベース設定とシステムフォントの最適化 */
+    :root {
+      --text-color: #1f2937;
+      --border-color: #374151;
+      --bg-color: #f3f4f6;
+      --paper-bg: #ffffff;
+      --accent-color: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: "游明朝", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "HG明朝E", serif;
+      line-height: 2.4;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* A4用紙風のコンテナ設計 */
+    .exam-sheet {
+      max-width: 800px;
+      margin: 0 auto;
+      background-color: var(--paper-bg);
+      padding: 3.5rem 4rem;
+      border-radius: 4px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+
+    /* ヘッダー領域（氏名記入欄など） */
+    .exam-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 1rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .exam-title {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin: 0;
+      letter-spacing: 0.1em;
+    }
+
+    .name-box {
+      font-size: 0.95rem;
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.2rem 0.5rem;
+      min-width: 220px;
+    }
+
+    /* 問題文のレイアウト */
+    .question-block {
+      margin-bottom: 2rem;
+    }
+
+    .question-instruction {
+      font-weight: bold;
+      font-size: 1.05rem;
+      margin-bottom: 1.5rem;
+      padding-left: 1.5em;
+      text-indent: -1.5em;
+    }
+
+    .passage-container {
+      padding-left: 1.5em;
+    }
+
+    .section-tag {
+      display: inline-block;
+      margin-bottom: 0.75rem;
+      font-weight: bold;
+    }
+
+    .article-paragraph {
+      margin: 0 0 1.25rem 0;
+      text-align: justify;
+    }
+
+    /* 設問の下線と解答欄のスタイリング */
+    .target-word {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-thickness: 1px;
+      padding: 0 2px;
+      font-weight: 500;
+    }
+
+    .answer-blank {
+      display: inline-block;
+      margin: 0 4px;
+      white-space: nowrap;
+      color: var(--text-color);
+    }
+
+    /* Web上で直接入力して練習・回答できるようにする場合のスタイル */
+    .answer-input {
+      border: none;
+      border-bottom: 1px dotted #9ca3af;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.95rem;
+      text-align: center;
+      color: var(--accent-color);
+      width: 6.5em;
+      padding: 0 2px;
+      outline: none;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .answer-input:focus {
+      border-bottom: 1px solid var(--accent-color);
+      background-color: #eff6ff;
+    }
+
+    .answer-input.short {
+      width: 3.5em;
+    }
+
+    .answer-input.long {
+      width: 8.5em;
+    }
+
+    /* 印刷用スタイルの最適化 */
+    @media print {
+      body {
+        background-color: #ffffff;
+        padding: 0;
+        font-size: 10.5pt;
+        line-height: 2.2;
+      }
+
+      .exam-sheet {
+        box-shadow: none;
+        padding: 0;
+        max-width: 100%;
+      }
+
+      .answer-input {
+        border-bottom: none;
+      }
+    }
+
+    /* スマートフォン・タブレット対応 */
+    @media (max-width: 640px) {
+      body {
+        padding: 1rem 0.5rem;
+      }
+
+      .exam-sheet {
+        padding: 2rem 1.25rem;
+      }
+
+      .exam-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+
+      .name-box {
+        width: 100%;
+      }
+
+      .passage-container {
+        padding-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="exam-sheet">
+    <!-- 試験ヘッダー -->
+    <header class="exam-header">
+      <h1 class="exam-title">一般常識・国語試験</h1>
+      <div class="name-box">氏名：</div>
+    </header>
+
+    <!-- 問題1 -->
+    <section class="question-block" aria-labelledby="q1-title">
+      <p id="q1-title" class="question-instruction">
+        1. 以下の文章の下線部分の、漢字には読みがなを、ひらがなは漢字に直しなさい。
+      </p>
+
+      <div class="passage-container">
+        <!-- 見出し部分 -->
+        <div class="section-tag">
+          &lt;<span class="target-word">ぎょうかいじょうほう</span><span class="answer-blank">（<input type="text" class="answer-input" aria-label="ぎょうかいじょうほうの漢字">）</span>&gt;
+        </div>
+
+        <!-- 第1段落 -->
+        <p class="article-paragraph">
+          ◎栄養<span class="target-word">ほじょ</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="ほじょの漢字">）</span>食品の市場は<span class="target-word">活況</span><span class="answer-blank">（<input type="text" class="answer-input" aria-label="活況の読み">）</span>・・・本格的な<span class="target-word">こうれいかしゃかい</span><span class="answer-blank">（<input type="text" class="answer-input long" aria-label="こうれいかしゃかいの漢字">）</span>が<span class="target-word">到来</span><span class="answer-blank">（<input type="text" class="answer-input" aria-label="到来の読み">）</span>し、消費者の健康<span class="target-word">しこう</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="しこうの漢字">）</span>が高まるにつれて、健康食品市場は順調な成長を<span class="target-word">遂げて</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="遂げての読み">）</span>いる。
+          健康食品全体の市場<span class="target-word">きぼ</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="きぼの漢字">）</span>は、2000～2005年までの5年間で42％<span class="target-word">ぞう</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="ぞうの漢字">）</span>の<span class="target-word">きゅうせいちょう</span><span class="answer-blank">（<input type="text" class="answer-input" aria-label="きゅうせいちょうの漢字">）</span>である。
+        </p>
+
+        <!-- 第2段落 -->
+        <p class="article-paragraph">
+          ◎<span class="target-word">こじん</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="こじんの漢字">）</span>のニーズに応えたサプリメントを<span class="target-word">はんばい</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="はんばいの漢字">）</span>・・・Mクリニックは<span class="target-word">こきゃく</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="こきゃくの漢字">）</span>の体調に合ったサプリメントを<span class="target-word">つうしん</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="つうしんの漢字">）</span>はんばいするサービスを始めた。
+        </p>
+
+        <!-- 第3段落 -->
+        <p class="article-paragraph">
+          ◎<span class="target-word">にんち</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="にんちの漢字">）</span>度の低いサプリメント専門店は、こきゃく<span class="target-word">かくほ</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="かくほの漢字">）</span>のために、<span class="target-word">好立地</span><span class="answer-blank">（<input type="text" class="answer-input" aria-label="好立地の読み">）</span>が必要で、自社だけでは物件<span class="target-word">かいたく</span><span class="answer-blank">（<input type="text" class="answer-input short" aria-label="かいたくの漢字">）</span>が困難と判断した。
+        </p>
+      </div>
+    </section>
+  </main>
+
+</body>
+</html>
